@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  bio       String?
+  avatar    String?
+  role      String   @default("learner")
+  createdAt DateTime @default(now())
+
+  skills          UserSkill[]
+  matchesA        Match[]        @relation("userA")
+  matchesB        Match[]        @relation("userB")
+  messages        Message[]
+  reviews         Review[]
+  learnRequests   LearnRequest[] @relation("learner")
+  teachRequests   LearnRequest[] @relation("teacher")
+  notifications Notification[]
+}
+
+model Skill {
+  id       String      @id @default(uuid())
+  name     String      @unique
+  category String
+  users    UserSkill[]
+  requests LearnRequest[]
+}
+
+model UserSkill {
+  id      String @id @default(uuid())
+  userId  String
+  skillId String
+  type    String
+
+  user  User  @relation(fields: [userId], references: [id])
+  skill Skill @relation(fields: [skillId], references: [id])
+
+  @@unique([userId, skillId, type])
+}
+
+model Match {
+  id        String   @id @default(uuid())
+  userAId   String
+  userBId   String
+  score     Float
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+
+  userA    User      @relation(fields: [userAId], references: [id], name: "userA")
+  userB    User      @relation(fields: [userBId], references: [id], name: "userB")
+  messages Message[]
+  sessions Session[]
+}
+
+  model Message {
+  id            String   @id @default(uuid())
+  matchId       String
+  senderId      String
+  content       String?
+  audioUrl      String?
+  type          String   @default("text")
+  replyToId     String?
+  replyToContent String?
+  replyToSender String?
+  sentAt        DateTime @default(now())
+
+  match  Match @relation(fields: [matchId], references: [id])
+  sender User  @relation(fields: [senderId], references: [id])
+}
+
+model Session {
+  id          String   @id @default(uuid())
+  matchId     String
+  scheduledAt DateTime
+  durationMin Int
+  status      String   @default("upcoming")
+
+  match   Match    @relation(fields: [matchId], references: [id])
+  reviews Review[]
+}
+
+model Review {
+  id         String  @id @default(uuid())
+  sessionId  String
+  reviewerId String
+  rating     Int
+  comment    String?
+
+  session  Session @relation(fields: [sessionId], references: [id])
+  reviewer User    @relation(fields: [reviewerId], references: [id])
+}
+
+model LearnRequest {
+  id        String   @id @default(uuid())
+  learnerId String
+  teacherId String
+  skillId   String
+  message   String?
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+
+  learner User  @relation(fields: [learnerId], references: [id], name: "learner")
+  teacher User  @relation(fields: [teacherId], references: [id], name: "teacher")
+  skill   Skill @relation(fields: [skillId], references: [id])
+}
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  message   String
+  type      String
+  fromId    String?
+  requestId String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}

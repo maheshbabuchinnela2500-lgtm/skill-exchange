@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE `message` ADD COLUMN `audioUrl` VARCHAR(191) NULL,
+    ADD COLUMN `type` VARCHAR(191) NOT NULL DEFAULT 'text',
+    MODIFY `content` VARCHAR(191) NULL;
